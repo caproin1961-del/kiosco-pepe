@@ -16,7 +16,58 @@ import requests
 NEGOCIO = os.environ.get('NEGOCIO', 'PEPE')
 MENSAJE_RETIRO = os.environ.get('MENSAJE_RETIRO', 'Te avisamos por acá cuando esté listo.')
 TTL_SESION = 2 * 3600  # el carrito se olvida a las 2 horas sin actividad
+# --- 5. SUBIR COMPRA DESDE CELULAR ---
+@app.route("/api/compras/subir", methods=["POST"])
+def subir_compra():
+    error = verificar_clave()
+    if error: return error
 
+    datos = request.json
+    compra = datos.get("compra", {})
+    
+    con = get_db()
+    try:
+        with con:
+            con.execute("""
+                INSERT INTO compras (fecha, comercio, productos, cantidad, total)
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                compra.get("fecha", datetime.now().isoformat()),
+                compra.get("comercio", ""),
+                json.dumps(compra.get("productos", [])),
+                compra.get("cantidad", 0),
+                compra.get("total", 0)
+            ))
+        return jsonify({"status": "ok", "mensaje": "Compra guardada"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    finally:
+        con.close()
+
+# --- 6. BAJAR COMPRAS (Para el ERP) ---
+@app.route("/api/compras", methods=["GET"])
+def bajar_compras():
+    error = verificar_clave()
+    if error: return error
+
+    desde = request.args.get("desde")
+    hasta = request.args.get("hasta")
+
+    con = get_db()
+    try:
+        query = "SELECT * FROM compras"
+        params = []
+        
+        if desde and hasta:
+            query += " WHERE fecha BETWEEN ? AND ?"
+            params = [desde, hasta]
+        
+        query += " ORDER BY fecha DESC"
+        
+        filas = con.execute(query, params).fetchall()
+        return jsonify({"compras": [dict(f) for f in filas]})
+    finally:
+        con.close()
 
 def sin_acentos(s):
     s = unicodedata.normalize('NFD', str(s or ''))
