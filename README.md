@@ -6,7 +6,6 @@ Sistema de gestión para kioscos y comercios de alimentos. Une el punto de venta
 - **ARM (cuentas a cobrar):** cuenta corriente y fiado de clientes, vencimientos y cobranzas.
 - **SaaS:** acceso web desde PC, notebook o celular, con evolución prevista a varios comercios y sucursales.
 
-> Proyecto personal de aprendizaje, en desarrollo.
 
 ## Módulos
 
